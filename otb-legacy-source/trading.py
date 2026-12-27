@@ -752,21 +752,25 @@ def listen_for_inbound_trades():
                     continue
 
                 try:
-                    my_items = [
-                        info
-                        for item in my_offer["items"]
-                        if (info := add_extra_info(item)) is not None
-                    ]
-
+                    my_items = [add_extra_info(item) for item in my_offer["items"]]
                     their_items = [
-                        info
-                        for item in their_offer["items"]
-                        if (info := add_extra_info(item)) is not None
+                        add_extra_info(item) for item in their_offer["items"]
                     ]
                 except Exception as e:
                     log(f"failed to add item data to inbound trade: {e}", mycolors.FAIL)
                     logging.exception(e)
 
+                    continue
+
+                # Never judge a trade with an item missing. Leaving one out makes it count
+                # as 0 and skips the not_for_trade and do_not_trade_away checks.
+                if None in my_items or None in their_items:
+                    log(
+                        "Couldn't get the value of every item in inbound trade %i. "
+                        "Leaving it alone and trying again next time."
+                        % int(tradeInfo["id"]),
+                        mycolors.WARNING,
+                    )
                     continue
 
                 my_items_original = copy.deepcopy(my_items)
