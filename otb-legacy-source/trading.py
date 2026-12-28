@@ -425,7 +425,7 @@ def sale_manager():
                             "sell": False,
                         }
 
-                    if settings["Debugging"]["easy_debug"] == "false" and not testing:
+                    if not testing:
                         response = session.post(
                             "https://www.roblox.com/asset/toggle-sale",
                             headers={"X-CSRF-TOKEN": xsrf},
@@ -537,7 +537,7 @@ def send_trade(user_id, trade, skip_clock=False, trade_id=0, their_robux=0, atte
 
     cooldowns.add_cooldown(user_id)
 
-    if settings["Debugging"]["easy_debug"] != "true" and not testing:
+    if not testing:
         response = session.post(
             "https://trades.roblox.com/v2/trades/send",
             headers={"X-CSRF-TOKEN": get_xsrf()},
@@ -683,7 +683,7 @@ def answer_trade(trade_id, answer):
     """
     Answers an inbound trade, answer is either "accept" or "decline"
     """
-    if settings["Debugging"]["easy_debug"] == "true" or testing:
+    if testing:
         log(f"TESTING IS ON SO NOT ACTUALLY ANSWERING ({answer})!!!", mycolors.WARNING)
         return
 

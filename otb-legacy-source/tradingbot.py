@@ -20,11 +20,7 @@ VERSION = 58
 #################################################
 
 if RELEASE:
-    settings["Debugging"]["easy_debug"] = "false"
     settings["Debugging"]["memory_debugging"] = "false"
-
-if settings["Debugging"]["easy_debug"] == "true":
-    log("DEBUG IS ON!!!", mycolors.WARNING)
 
 proxy.start_proxy_loop()
 
