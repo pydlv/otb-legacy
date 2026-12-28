@@ -1261,6 +1261,29 @@ def search_for_trades(user_id, guarantee_trade=False):
         time.sleep(10)
         logging.exception("Caught exception while getting my_inventory")
         return
+
+    # Protect items from our safe list and make sure the item is old enough
+    my_tradable_items = [
+        item
+        for item in my_inventory
+        if item["itemId"] not in safeItems
+        and item["itemId"] not in do_not_trade_away
+        and item["age"] >= float(settings["Trading"]["minimum_item_age"])
+    ]
+
+    # Only pause when we have nothing to trade with anyone, so check this before
+    # looking at what this partner can afford
+    if len(my_tradable_items) == 0:
+        log(
+            "You dont have any tradable items, retrying in 30 minutes...",
+            mycolors.FAIL,
+        )
+        cooldowns.items_on_hold_event.set()
+        time.sleep(1800)
+        cooldowns.items_on_hold_event.clear()
+
+        return
+
     try:
         their_inventory = get_inventory(user_id)
     except FailedToLoadInventoryException:
@@ -1290,7 +1313,9 @@ def search_for_trades(user_id, guarantee_trade=False):
     their_highest_value_affordable = highest_value_affordable(their_inventory, 1)
 
     my_inventory = [
-        item for item in my_inventory if item["value"] <= their_highest_value_affordable
+        item
+        for item in my_tradable_items
+        if item["value"] <= their_highest_value_affordable
     ]
     their_inventory = [
         item
@@ -1299,14 +1324,7 @@ def search_for_trades(user_id, guarantee_trade=False):
         and item["volume"] >= float(settings["Trading"]["minimum_volume"])
     ]
 
-    # Protect items from our safe list and make sure the item is old enough
-    my_inventory = [
-        item
-        for item in my_inventory
-        if item["itemId"] not in safeItems
-        and item["itemId"] not in do_not_trade_away
-        and item["age"] >= float(settings["Trading"]["minimum_item_age"])
-    ]
+    # Leave out items we don't want and make sure the item is old enough
     their_inventory = [
         item
         for item in their_inventory
@@ -1315,7 +1333,7 @@ def search_for_trades(user_id, guarantee_trade=False):
         and item["age"] >= float(settings["Trading"]["minimum_item_age"])
     ]
 
-    if len(their_inventory) == 0:
+    if len(my_inventory) == 0 or len(their_inventory) == 0:
         return
 
     # noinspection PyShadowingNames
@@ -1343,17 +1361,6 @@ def search_for_trades(user_id, guarantee_trade=False):
     their_inventory = limit_inventory(
         their_inventory, int(settings["Trading"]["maximum_1vx"])
     )
-
-    if len(my_inventory) == 0:
-        log(
-            "You dont have enough tradable items or they have all been filtered out by maximum_xv1, retrying in 30 minutes...",
-            mycolors.FAIL,
-        )
-        cooldowns.items_on_hold_event.set()
-        time.sleep(1800)
-        cooldowns.items_on_hold_event.clear()
-
-        return
 
     try:
         minimum_value_gain = float(settings["Trading"]["minimum_value_gain"])
