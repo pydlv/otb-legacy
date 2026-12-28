@@ -162,7 +162,6 @@ trade_priority = 2
 
 
 [Debugging]
-easy_debug = false
 memory_debugging = false
 """
 
