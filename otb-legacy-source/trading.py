@@ -135,6 +135,10 @@ def get_xsrf():
     return match[0]
 
 
+class ValueUnavailable(Exception):
+    pass
+
+
 def add_extra_info(item):
     # Statement for item info of v1 APIs (Inventory API)
     try:
@@ -208,8 +212,9 @@ def add_extra_info(item):
 
     item_data = valuemanager.get_value(item)
 
+    # Raise instead of returning None, so no caller can carry on without the item
     if item_data is None:
-        return None
+        raise ValueUnavailable(f"no value for {item['Name']!r} ({item['itemId']})")
 
     item["value"] = item_data["value"]
     item["OriginalVolume"] = item_data["volume"]
@@ -292,8 +297,6 @@ def get_inventory(user_id):
         except Exception as e:
             log(f"skipping item from fetching inventory: {e}", mycolors.FAIL)
             logging.exception(e)
-            continue
-        if new_item is None:
             continue
         # Only do this for our inventory
         if (
@@ -760,17 +763,6 @@ def listen_for_inbound_trades():
                     log(f"failed to add item data to inbound trade: {e}", mycolors.FAIL)
                     logging.exception(e)
 
-                    continue
-
-                # Never judge a trade with an item missing. Leaving one out makes it count
-                # as 0 and skips the not_for_trade and do_not_trade_away checks.
-                if None in my_items or None in their_items:
-                    log(
-                        "Couldn't get the value of every item in inbound trade %i. "
-                        "Leaving it alone and trying again next time."
-                        % int(tradeInfo["id"]),
-                        mycolors.WARNING,
-                    )
                     continue
 
                 my_items_original = copy.deepcopy(my_items)
