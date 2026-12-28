@@ -679,6 +679,20 @@ def calculate_weighted_volume_average(items):
     return total / divisor
 
 
+def answer_trade(trade_id, answer):
+    """
+    Answers an inbound trade, answer is either "accept" or "decline"
+    """
+    if settings["Debugging"]["easy_debug"] == "true" or testing:
+        log(f"TESTING IS ON SO NOT ACTUALLY ANSWERING ({answer})!!!", mycolors.WARNING)
+        return
+
+    session.post(
+        f"https://trades.roblox.com/v1/trades/{int(trade_id)}/{answer}",
+        headers={"X-CSRF-TOKEN": get_xsrf()},
+    )
+
+
 def listen_for_inbound_trades():
     # noinspection PyUnresolvedReferences
     while ".ROBLOSECURITY" not in requests.utils.dict_from_cookiejar(session.cookies):
@@ -994,12 +1008,7 @@ def listen_for_inbound_trades():
                         mycolors.OKBLUE,
                         post_to_webhook=True,
                     )
-                    if settings["Debugging"]["easy_debug"] == "false" and not testing:
-                        session.post(
-                            "https://trades.roblox.com/v1/trades/%i/decline"
-                            % int(tradeInfo["id"]),
-                            headers={"X-CSRF-TOKEN": get_xsrf()},
-                        )
+                    answer_trade(tradeInfo["id"], "decline")
 
             # Sort good trades based on score
             good_trades.sort(key=lambda x: -x[0][0])
@@ -1022,11 +1031,7 @@ def listen_for_inbound_trades():
                     post_to_webhook=True,
                 )
 
-                session.post(
-                    "https://trades.roblox.com/v1/trades/%i/accept"
-                    % int(trade[3]["id"]),
-                    headers={"X-CSRF-TOKEN": get_xsrf()},
-                )
+                answer_trade(trade[3]["id"], "accept")
         except Exception:
             logging.exception("Caught exception in inbound trading loop.")
             log(
